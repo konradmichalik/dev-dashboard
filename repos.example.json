@@ -6,6 +6,7 @@
     "packagist": "xima/xima-typo3-content-planner"
   },
   { "repo": "konradmichalik/php-doc-block-header-fixer", "group": "PHP Libraries" },
+  { "repo": "konradmichalik/php-sync-tool", "group": "PHP Libraries" },
   {
     "repo": "konradmichalik/weather-iconic",
     "group": "Apps",
