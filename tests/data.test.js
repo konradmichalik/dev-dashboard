@@ -4,6 +4,7 @@ import {
   filterRepos,
   sortRepos,
   totalDownloads,
+  summarize,
   DEFAULT_GROUP,
 } from '../src/lib/data.js';
 
@@ -108,5 +109,40 @@ describe('sortRepos', () => {
 
   it('leaves order untouched for an unknown key', () => {
     expect(sortRepos(repos, 'bogus')).toBe(repos);
+  });
+});
+
+describe('summarize', () => {
+  it('aggregates totals across repos', () => {
+    const repos = [
+      {
+        openIssues: 2,
+        openPrs: 1,
+        stars: 5,
+        packagist: { total: 100, monthly: 10 },
+        ter: { downloads: 50 },
+      },
+      { openIssues: 0, openPrs: 3, stars: 1, npm: { total: 20, monthly: 4 } },
+      { stars: 0 },
+    ];
+    expect(summarize(repos)).toEqual({
+      repos: 3,
+      downloads: 170,
+      monthly: 14,
+      issues: 2,
+      prs: 4,
+      stars: 6,
+    });
+  });
+
+  it('returns zeros for an empty list', () => {
+    expect(summarize([])).toEqual({
+      repos: 0,
+      downloads: 0,
+      monthly: 0,
+      issues: 0,
+      prs: 0,
+      stars: 0,
+    });
   });
 });

@@ -22,7 +22,7 @@ const UNITS = [
 ];
 
 /** Localized "vor 3 Tagen" relative time. `now` is injectable for testing. (pure) */
-export function relativeTime(iso, now = new Date()) {
+export function relativeTime(iso, now = new Date(), style = 'long') {
   if (!iso) return '–';
   const then = new Date(iso).getTime();
   if (Number.isNaN(then)) return '–';
@@ -30,7 +30,7 @@ export function relativeTime(iso, now = new Date()) {
   const diffSec = (nowMs - then) / 1000;
   const abs = Math.abs(diffSec);
   const { unit, span } = UNITS.find((u) => abs < u.limit) ?? UNITS[UNITS.length - 1];
-  const rtf = new Intl.RelativeTimeFormat('de', { numeric: 'always' });
+  const rtf = new Intl.RelativeTimeFormat('de', { numeric: 'always', style });
   return rtf.format(Math.round(-diffSec / span), unit);
 }
 
@@ -39,4 +39,19 @@ export function formatPercent(n) {
   if (n == null || Number.isNaN(n)) return '–';
   const sign = n > 0 ? '+' : n < 0 ? '−' : '';
   return `${sign}${Math.abs(Math.round(n))}%`;
+}
+
+const FRESHNESS = [
+  { limit: 86400, level: 'hot' },
+  { limit: 86400 * 7, level: 'fresh' },
+  { limit: 86400 * 30, level: 'recent' },
+];
+
+/** Activity bucket of a timestamp: 'hot' | 'fresh' | 'recent' | 'stale'. (pure) */
+export function freshness(iso, now = new Date()) {
+  const then = iso ? new Date(iso).getTime() : NaN;
+  if (Number.isNaN(then)) return 'stale';
+  const nowMs = now instanceof Date ? now.getTime() : now;
+  const age = (nowMs - then) / 1000;
+  return FRESHNESS.find((f) => age < f.limit)?.level ?? 'stale';
 }

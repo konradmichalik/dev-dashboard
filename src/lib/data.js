@@ -37,6 +37,26 @@ export function totalDownloads(repo) {
   );
 }
 
+/** Sum of the current monthly downloads across registries for a repo. (pure) */
+function monthlyDownloads(repo) {
+  return (repo.packagist?.monthly ?? 0) + (repo.npm?.monthly ?? 0) + (repo.pypi?.monthly ?? 0);
+}
+
+/** Headline totals across a list of repos. (pure) */
+export function summarize(repos = []) {
+  return repos.reduce(
+    (acc, repo) => ({
+      repos: acc.repos + 1,
+      downloads: acc.downloads + totalDownloads(repo),
+      monthly: acc.monthly + monthlyDownloads(repo),
+      issues: acc.issues + (repo.openIssues ?? 0),
+      prs: acc.prs + (repo.openPrs ?? 0),
+      stars: acc.stars + (repo.stars ?? 0),
+    }),
+    { repos: 0, downloads: 0, monthly: 0, issues: 0, prs: 0, stars: 0 },
+  );
+}
+
 export const SORT_OPTIONS = [
   { key: 'downloads', label: 'Downloads' },
   { key: 'stars', label: 'Stars' },

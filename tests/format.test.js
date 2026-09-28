@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { compactNumber, relativeTime, formatPercent } from '../src/lib/format.js';
+import { compactNumber, relativeTime, formatPercent, freshness } from '../src/lib/format.js';
 
 describe('compactNumber', () => {
   it('keeps numbers below 1000 verbatim', () => {
@@ -31,6 +31,10 @@ describe('relativeTime', () => {
     expect(relativeTime('2026-06-22T09:00:00Z', now)).toBe('vor 3 Stunden');
   });
 
+  it('supports the short style', () => {
+    expect(relativeTime('2026-06-22T09:00:00Z', now, 'short')).toBe('vor 3 Std.');
+  });
+
   it('handles missing/invalid input', () => {
     expect(relativeTime(null, now)).toBe('–');
     expect(relativeTime('not-a-date', now)).toBe('–');
@@ -46,5 +50,21 @@ describe('formatPercent', () => {
 
   it('handles missing values', () => {
     expect(formatPercent(null)).toBe('–');
+  });
+});
+
+describe('freshness', () => {
+  const now = new Date('2026-06-22T12:00:00Z');
+
+  it('buckets by age', () => {
+    expect(freshness('2026-06-22T02:00:00Z', now)).toBe('hot');
+    expect(freshness('2026-06-18T12:00:00Z', now)).toBe('fresh');
+    expect(freshness('2026-06-01T12:00:00Z', now)).toBe('recent');
+    expect(freshness('2026-01-01T12:00:00Z', now)).toBe('stale');
+  });
+
+  it('treats missing/invalid input as stale', () => {
+    expect(freshness(null, now)).toBe('stale');
+    expect(freshness('nope', now)).toBe('stale');
   });
 });
