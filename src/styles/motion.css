@@ -1,0 +1,150 @@
+/* motion is opt-in */
+@media (prefers-reduced-motion: no-preference) {
+  .kpi {
+    animation: rise 0.6s var(--ease-out) both;
+    animation-delay: calc(var(--i) * 50ms);
+  }
+
+  .toolbar {
+    animation: rise 0.6s var(--ease-out) 0.25s both;
+  }
+
+  .group__cell {
+    animation: rise 0.7s var(--ease-out) both;
+    animation-delay: calc(var(--i) * 40ms);
+  }
+
+  .spark .bar {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation: grow 0.7s var(--ease-out) both;
+    animation-delay: calc(0.2s + var(--b) * 35ms);
+    transition: opacity 0.15s ease;
+  }
+
+  .card {
+    transition:
+      transform 0.35s var(--ease-out),
+      box-shadow 0.35s var(--ease-out),
+      border-color 0.2s ease;
+  }
+
+  .card::before {
+    transition: opacity 0.3s ease;
+  }
+
+  .card:hover {
+    transform: translateY(-3px);
+  }
+
+  .card__title a {
+    transition:
+      background-size 0.3s var(--ease-out),
+      color 0.2s ease;
+  }
+
+  .stat,
+  .card__version,
+  .theme-toggle,
+  .search input,
+  .segmented__opt span {
+    transition:
+      color 0.2s ease,
+      background-color 0.2s ease,
+      border-color 0.2s ease,
+      box-shadow 0.2s ease;
+  }
+
+  .stat:hover {
+    transform: translateY(-1px);
+    transition:
+      transform 0.2s var(--ease-out),
+      border-color 0.2s ease;
+  }
+
+  .theme-toggle svg {
+    animation: spin-in 0.5s var(--ease-out);
+  }
+
+  .fresh--hot .fresh__dot::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: var(--up);
+    animation: pulse 2.4s ease-out infinite;
+  }
+
+  .updated__dot {
+    animation: halo 2.4s ease-out infinite;
+  }
+
+  .spark-tip {
+    animation: pop 0.15s var(--ease-out);
+  }
+
+  .skeleton__card {
+    background: linear-gradient(
+        100deg,
+        transparent 30%,
+        color-mix(in srgb, var(--text) 5%, transparent) 50%,
+        transparent 70%
+      )
+      var(--surface);
+    background-size: 200% 100%;
+    animation: shimmer 1.4s linear infinite;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+@keyframes grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    translate: 0 4px;
+  }
+}
+
+@keyframes spin-in {
+  from {
+    opacity: 0;
+    transform: rotate(-90deg) scale(0.6);
+  }
+}
+
+@keyframes pulse {
+  from {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+  to {
+    transform: scale(3.2);
+    opacity: 0;
+  }
+}
+
+@keyframes halo {
+  50% {
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--up) 0%, transparent);
+  }
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 150% 0;
+  }
+  to {
+    background-position: -50% 0;
+  }
+}

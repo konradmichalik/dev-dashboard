@@ -1,4 +1,8 @@
+import '@fontsource-variable/bricolage-grotesque';
+import '@fontsource-variable/jetbrains-mono';
 import './app.css';
+import './styles/cards.css';
+import './styles/motion.css';
 import { mount } from 'svelte';
 import App from './App.svelte';
 

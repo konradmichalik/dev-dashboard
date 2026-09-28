@@ -60,7 +60,7 @@ export function summarize(repos = []) {
 export const SORT_OPTIONS = [
   { key: 'downloads', label: 'Downloads' },
   { key: 'stars', label: 'Stars' },
-  { key: 'updated', label: 'Zuletzt aktualisiert' },
+  { key: 'updated', label: 'Aktualisiert' },
   { key: 'name', label: 'Name' },
 ];
 

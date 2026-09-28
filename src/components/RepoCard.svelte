@@ -1,16 +1,43 @@
 <script>
-  import { compactNumber, relativeTime } from '../lib/format.js';
+  import { compactNumber, relativeTime, freshness } from '../lib/format.js';
   import DownloadStats from './DownloadStats.svelte';
 
   let { repo } = $props();
 
   const base = import.meta.env.BASE_URL;
+  const REGISTRIES = [
+    { key: 'packagist', label: 'Packagist' },
+    { key: 'npm', label: 'npm' },
+    { key: 'pypi', label: 'PyPI' },
+  ];
+  const FRESH_LABEL = {
+    hot: 'heute aktiv',
+    fresh: 'diese Woche aktiv',
+    recent: 'diesen Monat aktiv',
+    stale: 'länger inaktiv',
+  };
+
+  const fresh = $derived(freshness(repo.pushedAt));
+  const version = $derived(repo.release ? repo.release.tag.replace(/^(?=\d)/, 'v') : null);
+  const stats = $derived([
+    { path: 'issues', label: 'Issues', value: repo.openIssues },
+    { path: 'pulls', label: 'PRs', value: repo.openPrs, hot: true },
+    { path: 'stargazers', label: 'Stars', value: repo.stars, icon: '★' },
+  ]);
+  const registries = $derived(REGISTRIES.filter((r) => repo[r.key]));
   const terNote = $derived(
     repo.ter ? `TER ${compactNumber(repo.ter.downloads)} · ${repo.ter.versions} Versionen` : null,
   );
+
+  // Feeds the cursor-following spotlight in the card background.
+  const onPointerMove = (event) => {
+    const box = event.currentTarget.getBoundingClientRect();
+    event.currentTarget.style.setProperty('--mx', `${event.clientX - box.left}px`);
+    event.currentTarget.style.setProperty('--my', `${event.clientY - box.top}px`);
+  };
 </script>
 
-<article class="card">
+<article class="card" onpointermove={onPointerMove}>
   <header class="card__head">
     {#if repo.logo}
       <img class="card__logo" src={base + repo.logo} alt="" loading="lazy" width="40" height="40" />
@@ -23,19 +50,24 @@
       <h3>
         <a href={repo.url} target="_blank" rel="noopener noreferrer">{repo.name}</a>
       </h3>
-      <div class="card__title-meta">
+      <div class="card__sub">
         {#if repo.language}<span class="card__lang">{repo.language}</span>{/if}
-        {#if repo.release}
+        {#if version}
           <a
             class="card__version"
             href={repo.release.url}
             target="_blank"
             rel="noopener noreferrer"
-            title="Neueste Version"
+            title="Neueste Version, veröffentlicht {relativeTime(repo.release.publishedAt)}"
           >
-            {repo.release.tag}
+            {version}
           </a>
         {/if}
+        <span class="fresh fresh--{fresh}" title="Letzter Push {relativeTime(repo.pushedAt)}">
+          <span class="fresh__dot" aria-hidden="true"></span>
+          <span class="visually-hidden">{FRESH_LABEL[fresh]}, letzter Push</span>
+          {relativeTime(repo.pushedAt, new Date(), 'short')}
+        </span>
       </div>
     </div>
   </header>
@@ -44,55 +76,46 @@
     <p class="card__desc">{repo.description}</p>
   {/if}
 
-  <div class="card__meta">
-    <a class="badge" href={`${repo.url}/issues`} target="_blank" rel="noopener noreferrer">
-      <span class="badge__n">{repo.openIssues}</span> Issues
-    </a>
-    <a class="badge" href={`${repo.url}/pulls`} target="_blank" rel="noopener noreferrer">
-      <span class="badge__n">{repo.openPrs}</span> PRs
-    </a>
-    <span class="badge badge--muted" title="Stars">★ {repo.stars}</span>
-  </div>
-  <span class="card__updated">aktualisiert {relativeTime(repo.pushedAt)}</span>
+  <ul class="stats">
+    {#each stats as stat (stat.path)}
+      <li>
+        <a
+          class="stat"
+          class:stat--zero={!stat.value}
+          class:stat--hot={stat.hot && stat.value > 0}
+          href={`${repo.url}/${stat.path}`}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <span class="stat__n">{stat.value}</span>
+          <span class="stat__l">
+            {#if stat.icon}<span aria-hidden="true">{stat.icon}</span>{/if}
+            {stat.label}
+          </span>
+        </a>
+      </li>
+    {/each}
+  </ul>
 
-  {#if repo.packagist}
+  {#each registries as registry (registry.key)}
     <DownloadStats
-      label="Packagist"
-      total={repo.packagist.total}
-      monthly={repo.packagist.monthly}
-      months={repo.packagist.months}
-      note={terNote}
+      label={registry.label}
+      total={repo[registry.key].total}
+      monthly={repo[registry.key].monthly}
+      months={repo[registry.key].months}
+      note={registry.key === 'packagist' ? terNote : null}
     />
-  {/if}
-
-  {#if repo.npm}
-    <DownloadStats
-      label="npm"
-      total={repo.npm.total}
-      monthly={repo.npm.monthly}
-      months={repo.npm.months}
-    />
-  {/if}
-
-  {#if repo.pypi}
-    <DownloadStats
-      label="PyPI"
-      total={repo.pypi.total}
-      monthly={repo.pypi.monthly}
-      months={repo.pypi.months}
-    />
-  {/if}
+  {/each}
 
   {#if repo.homebrew}
-    <div class="dl dl--brew">
-      <div class="dl__nums">
-        <span class="dl__total">
-          {compactNumber(repo.homebrew.total)}<small>🍺 Homebrew</small>
-        </span>
-        <span class="dl__sub">
-          {compactNumber(repo.homebrew.install)} Installs · {repo.homebrew.releases} Releases
-        </span>
+    <div class="dl">
+      <div class="dl__head">
+        <span class="dl__total">{compactNumber(repo.homebrew.total)}</span>
+        <span class="dl__src">Homebrew</span>
       </div>
+      <p class="dl__sub">
+        {compactNumber(repo.homebrew.install)} Installs · {repo.homebrew.releases} Releases
+      </p>
     </div>
   {/if}
 </article>

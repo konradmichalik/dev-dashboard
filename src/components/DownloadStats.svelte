@@ -13,12 +13,15 @@
 </script>
 
 <div class="dl">
-  <div class="dl__nums">
-    <span class="dl__total">{compactNumber(total)}<small>{label}</small></span>
-    <span class="dl__sub">{compactNumber(monthly)} / Monat</span>
-    {#if note}<span class="dl__sub dl__note">{note}</span>{/if}
+  <div class="dl__head">
+    <span class="dl__total">{compactNumber(total)}</span>
+    <span class="dl__src">{label}</span>
     <TrendBadge {trend} />
   </div>
+  <p class="dl__sub">
+    <span><strong>{compactNumber(monthly)}</strong> / Monat</span>
+    {#if note}<span>{note}</span>{/if}
+  </p>
   {#if months?.values?.length}
     <Sparkline labels={months.labels} values={months.values} />
   {/if}
