@@ -2,6 +2,7 @@
   import { onMount } from 'svelte';
   import {
     loadData,
+    isStale,
     groupRepos,
     filterRepos,
     sortRepos,
@@ -37,18 +38,35 @@
     }
   };
 
-  onMount(async () => {
+  const REFRESH_AFTER_MS = 60 * 60 * 1000; // the data is rebuilt hourly
+
+  const refresh = async () => {
     try {
       data = await loadData(import.meta.env.BASE_URL);
       status = 'ready';
     } catch (e) {
+      if (data) return; // a failed background refresh keeps what is on screen
       error = e.message;
       status = 'error';
     }
-  });
+  };
+
+  // A dashboard tab tends to stay open: reload once it is looked at again.
+  const onVisibilityChange = () => {
+    if (
+      document.visibilityState === 'visible' &&
+      data &&
+      isStale(data.generatedAt, REFRESH_AFTER_MS)
+    ) {
+      refresh();
+    }
+  };
+
+  onMount(refresh);
 </script>
 
 <svelte:window onkeydown={onKeydown} />
+<svelte:document onvisibilitychange={onVisibilityChange} />
 
 <main>
   <header class="masthead">

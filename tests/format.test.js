@@ -68,3 +68,18 @@ describe('freshness', () => {
     expect(freshness('nope', now)).toBe('stale');
   });
 });
+
+describe('formatNumber / monthLabel', () => {
+  it('groups thousands the German way', async () => {
+    const { formatNumber } = await import('../src/lib/format.js');
+    expect(formatNumber(1234567)).toBe('1.234.567');
+    expect(formatNumber(null)).toBe('–');
+  });
+
+  it('labels a YYYY-MM month without timezone drift', async () => {
+    const { monthLabel } = await import('../src/lib/format.js');
+    expect(monthLabel('2026-03')).toBe('März 2026');
+    expect(monthLabel('2026-01', 'short')).toMatch(/^Jan\.? 26$/);
+    expect(monthLabel(undefined)).toBe('');
+  });
+});

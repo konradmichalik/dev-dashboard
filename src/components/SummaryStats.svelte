@@ -15,7 +15,7 @@
 
 <dl class="kpis">
   {#each tiles as tile, i (tile.key)}
-    <div class="kpi" class:kpi--accent={tile.accent} style="--i: {i}">
+    <div class={['kpi', { 'kpi--accent': tile.accent }]} style="--i: {i}">
       <dt class="kpi__label">{tile.label}</dt>
       <dd class="kpi__value"><CountUp value={tile.value} delay={i * 60} /></dd>
     </div>

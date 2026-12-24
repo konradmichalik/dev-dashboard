@@ -1,7 +1,9 @@
 <script>
-  import { currentTheme, applyTheme } from '../lib/theme.js';
+  import { currentTheme, applyTheme, followSystemTheme } from '../lib/theme.js';
 
   let theme = $state(currentTheme());
+
+  $effect(() => followSystemTheme((next) => (theme = next)));
 
   const toggle = () => {
     theme = theme === 'dark' ? 'light' : 'dark';

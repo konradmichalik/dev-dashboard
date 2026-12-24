@@ -1,4 +1,6 @@
 <script>
+  import { formatNumber, monthLabel } from '../lib/format.js';
+
   let { labels = [], values = [] } = $props();
 
   const W = 240;
@@ -12,15 +14,8 @@
   const barWidth = $derived(values.length ? (W - GAP * (values.length - 1)) / values.length : 0);
   const total = $derived(values.reduce((sum, v) => sum + v, 0));
   const summary = $derived(
-    `Monatliche Downloads der letzten ${values.length} Monate, insgesamt ${total}. Der letzte Monat läuft noch.`,
+    `Monatliche Downloads der letzten ${values.length} Monate, insgesamt ${formatNumber(total)}. Der letzte Monat läuft noch.`,
   );
-
-  const monthName = (label, month = 'short', year = 'numeric') => {
-    if (!label) return '';
-    const [y, m] = label.split('-');
-    const date = new Date(Date.UTC(Number(y), Number(m) - 1, 1));
-    return new Intl.DateTimeFormat('de', { month, year }).format(date);
-  };
 
   const colCenter = (i) => ((i * (barWidth + GAP) + barWidth / 2) / W) * 100;
   // Anchor the tooltip off-center near the edges so it never leaves the card.
@@ -57,11 +52,8 @@
         </pattern>
       </defs>
       {#each values as value, i (i)}
-        {@const running = i === values.length - 1}
         <rect
-          class="bar"
-          class:bar--active={hovered === i}
-          class:bar--running={running}
+          class={['bar', { 'bar--active': hovered === i, 'bar--running': i === values.length - 1 }]}
           style:--b={i}
           x={i * (barWidth + GAP)}
           y={H - (value / max) * H}
@@ -72,15 +64,15 @@
       {/each}
     </svg>
     <div class="spark-axis" aria-hidden="true">
-      <span>{monthName(labels[0], 'short', '2-digit')}</span>
-      <span>{monthName(labels[labels.length - 1], 'short', '2-digit')}</span>
+      <span>{monthLabel(labels[0], 'short')}</span>
+      <span>{monthLabel(labels.at(-1), 'short')}</span>
     </div>
 
     {#if hovered !== null}
       <div class="spark-tip" style="left: {colCenter(hovered)}%; --shift: {tipShift(hovered)}%">
-        <strong>{values[hovered].toLocaleString('de-DE')}</strong> Downloads
+        <strong>{formatNumber(values[hovered])}</strong> Downloads
         <span class="spark-tip__month">
-          {monthName(labels[hovered], 'long')}{hovered === values.length - 1 ? ' (laufend)' : ''}
+          {monthLabel(labels[hovered])}{hovered === values.length - 1 ? ' (laufend)' : ''}
         </span>
       </div>
     {/if}

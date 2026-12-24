@@ -21,6 +21,29 @@ const UNITS = [
   { limit: Infinity, unit: 'year', span: 86400 * 365 },
 ];
 
+// Intl formatters are costly to construct and every card needs several: build each once.
+const RELATIVE = {
+  long: new Intl.RelativeTimeFormat('de', { numeric: 'always', style: 'long' }),
+  short: new Intl.RelativeTimeFormat('de', { numeric: 'always', style: 'short' }),
+};
+const NUMBER = new Intl.NumberFormat('de-DE');
+const MONTH = {
+  long: new Intl.DateTimeFormat('de', { month: 'long', year: 'numeric', timeZone: 'UTC' }),
+  short: new Intl.DateTimeFormat('de', { month: 'short', year: '2-digit', timeZone: 'UTC' }),
+};
+
+/** 1234567 -> "1.234.567". (pure) */
+export function formatNumber(n) {
+  return n == null || Number.isNaN(n) ? '–' : NUMBER.format(n);
+}
+
+/** "2026-03" -> "März 2026" (long) or "Mär 26" (short). (pure) */
+export function monthLabel(yearMonth, style = 'long') {
+  const [year, month] = (yearMonth ?? '').split('-').map(Number);
+  if (!year || !month) return '';
+  return MONTH[style].format(new Date(Date.UTC(year, month - 1, 1)));
+}
+
 /** Localized "vor 3 Tagen" relative time. `now` is injectable for testing. (pure) */
 export function relativeTime(iso, now = new Date(), style = 'long') {
   if (!iso) return '–';
@@ -30,8 +53,7 @@ export function relativeTime(iso, now = new Date(), style = 'long') {
   const diffSec = (nowMs - then) / 1000;
   const abs = Math.abs(diffSec);
   const { unit, span } = UNITS.find((u) => abs < u.limit) ?? UNITS[UNITS.length - 1];
-  const rtf = new Intl.RelativeTimeFormat('de', { numeric: 'always', style });
-  return rtf.format(Math.round(-diffSec / span), unit);
+  return (RELATIVE[style] ?? RELATIVE.long).format(Math.round(-diffSec / span), unit);
 }
 
 /** Signed percentage like "+12%" / "−5%" (true minus sign). (pure) */

@@ -44,17 +44,20 @@ function monthlyDownloads(repo) {
 
 /** Headline totals across a list of repos. (pure) */
 export function summarize(repos = []) {
-  return repos.reduce(
-    (acc, repo) => ({
-      repos: acc.repos + 1,
-      downloads: acc.downloads + totalDownloads(repo),
-      monthly: acc.monthly + monthlyDownloads(repo),
-      issues: acc.issues + (repo.openIssues ?? 0),
-      prs: acc.prs + (repo.openPrs ?? 0),
-      stars: acc.stars + (repo.stars ?? 0),
-    }),
-    { repos: 0, downloads: 0, monthly: 0, issues: 0, prs: 0, stars: 0 },
-  );
+  const totals = { repos: repos.length, downloads: 0, monthly: 0, issues: 0, prs: 0, stars: 0 };
+  for (const repo of repos) {
+    totals.downloads += totalDownloads(repo);
+    totals.monthly += monthlyDownloads(repo);
+    totals.issues += repo.openIssues ?? 0;
+    totals.prs += repo.openPrs ?? 0;
+    totals.stars += repo.stars ?? 0;
+  }
+  return totals;
+}
+
+/** Stable identity of a repo — names alone collide across owners. (pure) */
+export function repoId(repo) {
+  return repo.owner ? `${repo.owner}/${repo.name}` : repo.name;
 }
 
 export const SORT_OPTIONS = [
@@ -64,11 +67,13 @@ export const SORT_OPTIONS = [
   { key: 'name', label: 'Name' },
 ];
 
+const byName = new Intl.Collator('de', { numeric: true, sensitivity: 'base' });
+
 const SORTERS = {
   downloads: (a, b) => totalDownloads(b) - totalDownloads(a),
   stars: (a, b) => (b.stars ?? 0) - (a.stars ?? 0),
   updated: (a, b) => new Date(b.pushedAt ?? 0) - new Date(a.pushedAt ?? 0),
-  name: (a, b) => a.name.localeCompare(b.name),
+  name: (a, b) => byName.compare(a.name, b.name),
 };
 
 /** Sort repos by the given key (see SORT_OPTIONS); unknown keys leave order untouched. (pure) */
@@ -77,9 +82,17 @@ export function sortRepos(repos = [], sortBy = 'downloads') {
   return sorter ? [...repos].sort(sorter) : repos;
 }
 
+/** True once the payload is older than `maxAgeMs` (or carries no usable timestamp). (pure) */
+export function isStale(generatedAt, maxAgeMs, now = Date.now()) {
+  const then = Date.parse(generatedAt);
+  return Number.isNaN(then) || now - then > maxAgeMs;
+}
+
 /** Load the generated dashboard payload, base-path aware for GitHub Pages. */
 export async function loadData(baseUrl = '/', fetchFn = fetch) {
   const res = await fetchFn(`${baseUrl}data.json`);
   if (!res.ok) throw new Error(`Konnte data.json nicht laden (${res.status})`);
-  return res.json();
+  const data = await res.json();
+  if (!Array.isArray(data?.repos)) throw new Error('data.json hat ein unerwartetes Format');
+  return data;
 }

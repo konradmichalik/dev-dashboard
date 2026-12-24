@@ -2,7 +2,7 @@
   import { flip } from 'svelte/animate';
   import { cubicOut } from 'svelte/easing';
   import { prefersReducedMotion } from 'svelte/motion';
-  import { summarize } from '../lib/data.js';
+  import { repoId, summarize } from '../lib/data.js';
   import { compactNumber } from '../lib/format.js';
   import RepoCard from './RepoCard.svelte';
 
@@ -25,7 +25,7 @@
     </p>
   </header>
   <div class="group__grid">
-    {#each repos as repo, i (repo.name)}
+    {#each repos as repo, i (repoId(repo))}
       <div
         class="group__cell"
         style="--i: {Math.min(i, 12)}"

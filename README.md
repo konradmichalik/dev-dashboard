@@ -33,13 +33,27 @@ Example entry:
 npm install
 cp repos.example.json repos.json            # local config (gitignored)
 GITHUB_TOKEN=$(gh auth token) npm run fetch  # creates public/data.json + public/logos/
-npm run dev                                  # http://localhost:5174
+npm run dev                                  # http://localhost:5174 (add `-- --host` for LAN access)
 ```
+
+`GITHUB_TOKEN` is required: all GitHub data comes from a single GraphQL query, which has
+no anonymous access. A token without any scopes is enough for public repos.
+
+## 🔒 Security
+
+- The config is validated before use — every value ends up in a request URL or file name.
+- Logos are self-hosted, size-capped, type-checked; SVGs that could execute script are rejected.
+- The production build ships a strict Content-Security-Policy (generated in `vite.config.js`).
+- A run that resolves fewer than half of the configured repos fails instead of deploying.
+
+> [!NOTE]
+> `REPOS_CONFIG` keeps the list out of the repository, not out of the public eye: every
+> configured repo is part of the deployed `data.json`.
 
 ## 🔥 Quality
 
 ```bash
-npm run lint && npm run check && npm test && npm run build
+npm run lint && npm run format:check && npm run check && npm test && npm run build
 ```
 
 ## 📜 License

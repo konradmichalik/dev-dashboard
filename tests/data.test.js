@@ -5,6 +5,9 @@ import {
   sortRepos,
   totalDownloads,
   summarize,
+  repoId,
+  isStale,
+  loadData,
   DEFAULT_GROUP,
 } from '../src/lib/data.js';
 
@@ -144,5 +147,47 @@ describe('summarize', () => {
       prs: 0,
       stars: 0,
     });
+  });
+});
+
+describe('repoId', () => {
+  it('tells same-named repos of different owners apart', () => {
+    expect(repoId({ owner: 'a', name: 'x' })).not.toBe(repoId({ owner: 'b', name: 'x' }));
+    expect(repoId({ name: 'x' })).toBe('x');
+  });
+});
+
+describe('isStale', () => {
+  const now = Date.parse('2026-12-24T10:00:00Z');
+
+  it('compares the payload age against the limit', () => {
+    expect(isStale('2026-12-24T09:30:00Z', 3_600_000, now)).toBe(false);
+    expect(isStale('2026-12-24T08:59:00Z', 3_600_000, now)).toBe(true);
+  });
+
+  it('treats a missing timestamp as stale', () => {
+    expect(isStale(undefined, 3_600_000, now)).toBe(true);
+  });
+});
+
+describe('loadData', () => {
+  const fetchOf = (ok, body) => async () => ({
+    ok,
+    status: ok ? 200 : 404,
+    json: async () => body,
+  });
+
+  it('requests data.json below the base path', async () => {
+    let requested;
+    await loadData('/dev-dashboard/', async (url) => {
+      requested = url;
+      return { ok: true, json: async () => ({ repos: [] }) };
+    });
+    expect(requested).toBe('/dev-dashboard/data.json');
+  });
+
+  it('rejects failed responses and malformed payloads', async () => {
+    await expect(loadData('/', fetchOf(false, null))).rejects.toThrow('404');
+    await expect(loadData('/', fetchOf(true, { repos: 'nope' }))).rejects.toThrow('Format');
   });
 });

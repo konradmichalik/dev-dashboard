@@ -18,7 +18,7 @@
   };
 
   const fresh = $derived(freshness(repo.pushedAt));
-  const version = $derived(repo.release ? repo.release.tag.replace(/^(?=\d)/, 'v') : null);
+  const version = $derived(repo.release?.tag?.replace(/^(?=\d)/, 'v') ?? null);
   const stats = $derived([
     { path: 'issues', label: 'Issues', value: repo.openIssues },
     { path: 'pulls', label: 'PRs', value: repo.openPrs, hot: true },
@@ -29,18 +29,32 @@
     repo.ter ? `TER ${compactNumber(repo.ter.downloads)} · ${repo.ter.versions} Versionen` : null,
   );
 
-  // Feeds the cursor-following spotlight in the card background.
-  const onPointerMove = (event) => {
-    const box = event.currentTarget.getBoundingClientRect();
-    event.currentTarget.style.setProperty('--mx', `${event.clientX - box.left}px`);
-    event.currentTarget.style.setProperty('--my', `${event.clientY - box.top}px`);
+  // Feeds the cursor-following spotlight in the card background. Pointer events
+  // outpace the display, so measure and write at most once per frame.
+  let frame = 0;
+  const onPointerMove = ({ currentTarget: card, clientX, clientY }) => {
+    if (frame) return;
+    frame = requestAnimationFrame(() => {
+      frame = 0;
+      const box = card.getBoundingClientRect();
+      card.style.setProperty('--mx', `${clientX - box.left}px`);
+      card.style.setProperty('--my', `${clientY - box.top}px`);
+    });
   };
 </script>
 
 <article class="card" onpointermove={onPointerMove}>
   <header class="card__head">
     {#if repo.logo}
-      <img class="card__logo" src={base + repo.logo} alt="" loading="lazy" width="40" height="40" />
+      <img
+        class="card__logo"
+        src={base + repo.logo}
+        alt=""
+        loading="lazy"
+        decoding="async"
+        width="40"
+        height="40"
+      />
     {:else}
       <div class="card__logo card__logo--ph" aria-hidden="true">
         {repo.name.charAt(0).toUpperCase()}
@@ -80,9 +94,7 @@
     {#each stats as stat (stat.path)}
       <li>
         <a
-          class="stat"
-          class:stat--zero={!stat.value}
-          class:stat--hot={stat.hot && stat.value > 0}
+          class={['stat', { 'stat--zero': !stat.value, 'stat--hot': stat.hot && stat.value > 0 }]}
           href={`${repo.url}/${stat.path}`}
           target="_blank"
           rel="noopener noreferrer"
@@ -103,6 +115,7 @@
       total={repo[registry.key].total}
       monthly={repo[registry.key].monthly}
       months={repo[registry.key].months}
+      span={repo[registry.key].span}
       note={registry.key === 'packagist' ? terNote : null}
     />
   {/each}
