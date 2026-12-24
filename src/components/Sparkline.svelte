@@ -1,12 +1,13 @@
 <script>
   import { formatNumber, monthLabel } from '../lib/format.js';
 
-  let { labels = [], values = [] } = $props();
+  let { labels = [], values = [], variant = 'card', height = 36 } = $props();
 
   const W = 240;
   const H = 44;
-  const GAP = 4;
-  const patternId = $props.id();
+  const GAP = $derived(variant === 'row' ? 3 : 4);
+  // The newest bucket is the running month, the one before it the last complete one.
+  const lastFull = $derived(values.length - 2);
 
   let hovered = $state(null);
 
@@ -29,31 +30,27 @@
 </script>
 
 {#if values.length}
-  <div class="spark-wrap">
+  <div class="spark-wrap spark-wrap--{variant}">
     <svg
       class="spark"
+      style:height="{height}px"
       viewBox="0 0 {W} {H}"
       role="img"
       aria-label={summary}
       preserveAspectRatio="none"
-      style:--hatch="url(#{patternId})"
       onpointermove={onMove}
       onpointerleave={() => (hovered = null)}
     >
-      <defs>
-        <pattern
-          id={patternId}
-          width="5"
-          height="5"
-          patternUnits="userSpaceOnUse"
-          patternTransform="rotate(45)"
-        >
-          <rect width="2" height="5" fill="currentColor" />
-        </pattern>
-      </defs>
       {#each values as value, i (i)}
         <rect
-          class={['bar', { 'bar--active': hovered === i, 'bar--running': i === values.length - 1 }]}
+          class={[
+            'bar',
+            {
+              'bar--active': hovered === i,
+              'bar--full': i === lastFull,
+              'bar--running': i === values.length - 1,
+            },
+          ]}
           style:--b={i}
           x={i * (barWidth + GAP)}
           y={H - (value / max) * H}
@@ -63,10 +60,12 @@
         />
       {/each}
     </svg>
-    <div class="spark-axis" aria-hidden="true">
-      <span>{monthLabel(labels[0], 'short')}</span>
-      <span>{monthLabel(labels.at(-1), 'short')}</span>
-    </div>
+    {#if variant === 'hero'}
+      <div class="spark-axis" aria-hidden="true">
+        <span>{monthLabel(labels[0], 'short')}</span>
+        <span>{monthLabel(labels.at(-1), 'short')} · läuft</span>
+      </div>
+    {/if}
 
     {#if hovered !== null}
       <div class="spark-tip" style="left: {colCenter(hovered)}%; --shift: {tipShift(hovered)}%">

@@ -1,69 +1,59 @@
 /* motion is opt-in */
 @media (prefers-reduced-motion: no-preference) {
-  .kpi {
-    animation: rise 0.6s var(--ease-out) both;
-    animation-delay: calc(var(--i) * 50ms);
+  .hero,
+  .tile,
+  .attention,
+  .toolbar {
+    animation: rise 0.5s var(--ease-out) both;
+  }
+
+  .tile {
+    animation-delay: calc(60ms + var(--i) * 40ms);
+  }
+
+  .attention {
+    animation-delay: 0.18s;
   }
 
   .toolbar {
-    animation: rise 0.6s var(--ease-out) 0.25s both;
+    animation-delay: 0.24s;
   }
 
-  .group__cell {
-    animation: rise 0.7s var(--ease-out) both;
-    animation-delay: calc(var(--i) * 40ms);
+  .grid__cell {
+    animation: rise 0.55s var(--ease-out) both;
+    animation-delay: calc(var(--i) * 35ms);
   }
 
   .spark .bar {
     transform-box: fill-box;
     transform-origin: 50% 100%;
-    animation: grow 0.7s var(--ease-out) both;
-    animation-delay: calc(0.2s + var(--b) * 35ms);
-    transition: opacity 0.15s ease;
+    animation: grow 0.6s var(--ease-out) both;
+    animation-delay: calc(0.15s + var(--b) * 30ms);
+    transition: fill 0.15s ease;
   }
 
   .card {
     transition:
-      transform 0.35s var(--ease-out),
-      box-shadow 0.35s var(--ease-out),
+      transform 0.3s var(--ease-out),
+      box-shadow 0.3s var(--ease-out),
       border-color 0.2s ease;
   }
 
-  .card::before {
-    transition: opacity 0.3s ease;
-  }
-
   .card:hover {
-    transform: translateY(-3px);
+    transform: translateY(-2px);
   }
 
-  .card__title a {
-    transition:
-      background-size 0.3s var(--ease-out),
-      color 0.2s ease;
-  }
-
-  .stat,
-  .card__version,
+  .chip,
+  .segmented button,
+  .attention__item,
   .theme-toggle,
   .search input,
-  .segmented__opt span {
+  a {
     transition:
       color 0.2s ease,
       background-color 0.2s ease,
       border-color 0.2s ease,
       box-shadow 0.2s ease;
-  }
-
-  .stat:hover {
-    transform: translateY(-1px);
-    transition:
-      transform 0.2s var(--ease-out),
-      border-color 0.2s ease;
-  }
-
-  .theme-toggle svg {
-    animation: spin-in 0.5s var(--ease-out);
   }
 
   .fresh--hot .fresh__dot::after {
@@ -73,10 +63,6 @@
     border-radius: 50%;
     background: var(--up);
     animation: pulse 2.4s ease-out infinite;
-  }
-
-  .updated__dot {
-    animation: halo 2.4s ease-out infinite;
   }
 
   .spark-tip {
@@ -99,7 +85,7 @@
 @keyframes rise {
   from {
     opacity: 0;
-    transform: translateY(14px);
+    transform: translateY(12px);
   }
 }
 
@@ -116,13 +102,6 @@
   }
 }
 
-@keyframes spin-in {
-  from {
-    opacity: 0;
-    transform: rotate(-90deg) scale(0.6);
-  }
-}
-
 @keyframes pulse {
   from {
     transform: scale(1);
@@ -131,12 +110,6 @@
   to {
     transform: scale(3.2);
     opacity: 0;
-  }
-}
-
-@keyframes halo {
-  50% {
-    box-shadow: 0 0 0 6px color-mix(in srgb, var(--up) 0%, transparent);
   }
 }
 

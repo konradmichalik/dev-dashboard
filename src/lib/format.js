@@ -77,3 +77,8 @@ export function freshness(iso, now = new Date()) {
   const age = (nowMs - then) / 1000;
   return FRESHNESS.find((f) => age < f.limit)?.level ?? 'stale';
 }
+
+/** Release tag for display: "3.2.1" -> "v3.2.1"; tags with their own prefix stay as is. (pure) */
+export function versionLabel(tag) {
+  return tag ? tag.replace(/^(?=\d)/, 'v') : null;
+}

@@ -8,6 +8,13 @@ import {
   repoId,
   isStale,
   loadData,
+  downloadSources,
+  mergeSeries,
+  downloadSeries,
+  activeCount,
+  needsAttention,
+  groupCounts,
+  filterGroup,
   DEFAULT_GROUP,
 } from '../src/lib/data.js';
 
@@ -135,6 +142,8 @@ describe('summarize', () => {
       issues: 2,
       prs: 4,
       stars: 6,
+      reposWithIssues: 1,
+      reposWithPrs: 2,
     });
   });
 
@@ -146,6 +155,8 @@ describe('summarize', () => {
       issues: 0,
       prs: 0,
       stars: 0,
+      reposWithIssues: 0,
+      reposWithPrs: 0,
     });
   });
 });
@@ -189,5 +200,81 @@ describe('loadData', () => {
   it('rejects failed responses and malformed payloads', async () => {
     await expect(loadData('/', fetchOf(false, null))).rejects.toThrow('404');
     await expect(loadData('/', fetchOf(true, { repos: 'nope' }))).rejects.toThrow('Format');
+  });
+});
+
+describe('download sources and series', () => {
+  const repo = {
+    packagist: { total: 100, months: { labels: ['2026-10', '2026-11'], values: [4, 6] } },
+    ter: { downloads: 50 },
+    npm: { total: 20, span: '12 Mon.', months: { labels: ['2026-11', '2026-12'], values: [1, 2] } },
+  };
+
+  it('names every registry a repo is published to, with its time span', () => {
+    expect(downloadSources(repo)).toEqual(['Packagist', 'TER', 'npm (12 Mon.)']);
+    expect(downloadSources({})).toEqual([]);
+  });
+
+  it('adds month series up by label', () => {
+    expect(downloadSeries(repo)).toEqual({
+      labels: ['2026-10', '2026-11', '2026-12'],
+      values: [4, 7, 2],
+    });
+  });
+
+  it('keeps the newest months and tolerates missing series', () => {
+    const series = { labels: ['2026-01', '2026-02', '2026-03'], values: [1, 2, 3] };
+    expect(mergeSeries([series, undefined, null], 2)).toEqual({
+      labels: ['2026-02', '2026-03'],
+      values: [2, 3],
+    });
+    expect(mergeSeries([])).toEqual({ labels: [], values: [] });
+  });
+});
+
+describe('activeCount', () => {
+  it('counts repos pushed to within the last week', () => {
+    const now = Date.parse('2026-12-24T10:00:00Z');
+    const repos = [
+      { pushedAt: '2026-12-23T10:00:00Z' },
+      { pushedAt: '2026-12-10T10:00:00Z' },
+      { pushedAt: null },
+    ];
+    expect(activeCount(repos, now)).toBe(1);
+  });
+});
+
+describe('needsAttention', () => {
+  const repos = [
+    { name: 'quiet', openPrs: 0, openIssues: 4 },
+    { name: 'backlog', openPrs: 0, openIssues: 9 },
+    { name: 'one-pr', openPrs: 1, openIssues: 0 },
+    { name: 'three-prs', openPrs: 3, openIssues: 2 },
+  ];
+
+  it('lists open PRs first, then issue backlogs, and skips quiet repos', () => {
+    expect(needsAttention(repos).map((r) => r.name)).toEqual(['three-prs', 'one-pr', 'backlog']);
+  });
+
+  it('respects the limit and leaves the input untouched', () => {
+    expect(needsAttention(repos, 1).map((r) => r.name)).toEqual(['three-prs']);
+    expect(repos[0].name).toBe('quiet');
+  });
+});
+
+describe('group filter', () => {
+  const repos = [{ name: 'a', group: 'TYPO3' }, { name: 'b' }, { name: 'c', group: 'TYPO3' }];
+
+  it('counts repos per group in first-seen order', () => {
+    expect(groupCounts(repos)).toEqual([
+      { name: 'TYPO3', count: 2 },
+      { name: DEFAULT_GROUP, count: 1 },
+    ]);
+  });
+
+  it('filters by group and keeps everything without one', () => {
+    expect(filterGroup(repos, 'TYPO3').map((r) => r.name)).toEqual(['a', 'c']);
+    expect(filterGroup(repos, DEFAULT_GROUP).map((r) => r.name)).toEqual(['b']);
+    expect(filterGroup(repos, null)).toBe(repos);
   });
 });

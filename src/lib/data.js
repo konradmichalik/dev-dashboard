@@ -26,28 +26,66 @@ export function filterRepos(repos = [], query = '') {
   );
 }
 
+// Registries in display order. `series` marks the ones that report monthly figures.
+const REGISTRIES = [
+  { key: 'packagist', label: 'Packagist', total: 'total', series: true },
+  { key: 'ter', label: 'TER', total: 'downloads' },
+  { key: 'npm', label: 'npm', total: 'total', series: true },
+  { key: 'pypi', label: 'PyPI', total: 'total', series: true },
+  { key: 'homebrew', label: 'Homebrew', total: 'total' },
+];
+
 /** Sum of downloads across all registries for a repo. (pure) */
 export function totalDownloads(repo) {
-  return (
-    (repo.packagist?.total ?? 0) +
-    (repo.npm?.total ?? 0) +
-    (repo.pypi?.total ?? 0) +
-    (repo.ter?.downloads ?? 0) +
-    (repo.homebrew?.total ?? 0)
-  );
+  return REGISTRIES.reduce((sum, r) => sum + (repo[r.key]?.[r.total] ?? 0), 0);
 }
 
 /** Sum of the current monthly downloads across registries for a repo. (pure) */
 function monthlyDownloads(repo) {
-  return (repo.packagist?.monthly ?? 0) + (repo.npm?.monthly ?? 0) + (repo.pypi?.monthly ?? 0);
+  return REGISTRIES.reduce((sum, r) => sum + (repo[r.key]?.monthly ?? 0), 0);
+}
+
+/** Where a repo's downloads come from, e.g. ["Packagist", "TER"]. (pure) */
+export function downloadSources(repo) {
+  return REGISTRIES.filter((r) => repo[r.key]).map((r) =>
+    repo[r.key].span ? `${r.label} (${repo[r.key].span})` : r.label,
+  );
+}
+
+/** Add up { labels, values } month series by label; newest `months` kept. (pure) */
+export function mergeSeries(seriesList, months = 12) {
+  const totals = new Map();
+  for (const series of seriesList) {
+    series?.labels?.forEach((label, i) => {
+      totals.set(label, (totals.get(label) ?? 0) + (series.values[i] ?? 0));
+    });
+  }
+  const labels = [...totals.keys()].sort().slice(-months);
+  return { labels, values: labels.map((label) => totals.get(label)) };
+}
+
+/** A repo's monthly downloads across every registry that reports them. (pure) */
+export function downloadSeries(repo) {
+  return mergeSeries(REGISTRIES.filter((r) => r.series).map((r) => repo[r.key]?.months));
 }
 
 /** Headline totals across a list of repos. (pure) */
 export function summarize(repos = []) {
-  const totals = { repos: repos.length, downloads: 0, monthly: 0, issues: 0, prs: 0, stars: 0 };
+  const totals = {
+    repos: repos.length,
+    downloads: 0,
+    monthly: 0,
+    issues: 0,
+    prs: 0,
+    stars: 0,
+    reposWithIssues: 0,
+    reposWithPrs: 0,
+  };
   for (const repo of repos) {
     totals.downloads += totalDownloads(repo);
     totals.monthly += monthlyDownloads(repo);
+    if (repo.openIssues > 0) totals.reposWithIssues++;
+    if (repo.openPrs > 0) totals.reposWithPrs++;
     totals.issues += repo.openIssues ?? 0;
     totals.prs += repo.openPrs ?? 0;
     totals.stars += repo.stars ?? 0;
@@ -60,8 +98,38 @@ export function repoId(repo) {
   return repo.owner ? `${repo.owner}/${repo.name}` : repo.name;
 }
 
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+
+/** How many repos were pushed to within the last `windowMs`. (pure) */
+export function activeCount(repos = [], now = Date.now(), windowMs = WEEK_MS) {
+  return repos.filter((repo) => now - Date.parse(repo.pushedAt) < windowMs).length;
+}
+
+const ISSUE_BACKLOG = 5;
+const byWaitingWork = (a, b) =>
+  (b.openPrs ?? 0) - (a.openPrs ?? 0) || (b.openIssues ?? 0) - (a.openIssues ?? 0);
+
+/** Repos that wait for the maintainer: open PRs first, then issue backlogs. (pure) */
+export function needsAttention(repos = [], limit = 4) {
+  return repos
+    .filter((repo) => repo.openPrs > 0 || repo.openIssues >= ISSUE_BACKLOG)
+    .sort(byWaitingWork)
+    .slice(0, limit);
+}
+
+/** Groups with their repo counts, in first-seen order. (pure) */
+export function groupCounts(repos = []) {
+  return groupRepos(repos).map(({ name, repos: members }) => ({ name, count: members.length }));
+}
+
+/** Keep the repos of one group; a falsy group keeps everything. (pure) */
+export function filterGroup(repos = [], group = null) {
+  return group ? repos.filter((repo) => (repo.group || DEFAULT_GROUP) === group) : repos;
+}
+
 export const SORT_OPTIONS = [
   { key: 'downloads', label: 'Downloads' },
+  { key: 'prs', label: 'Offene PRs' },
   { key: 'stars', label: 'Stars' },
   { key: 'updated', label: 'Aktualisiert' },
   { key: 'name', label: 'Name' },
@@ -71,6 +139,7 @@ const byName = new Intl.Collator('de', { numeric: true, sensitivity: 'base' });
 
 const SORTERS = {
   downloads: (a, b) => totalDownloads(b) - totalDownloads(a),
+  prs: byWaitingWork,
   stars: (a, b) => (b.stars ?? 0) - (a.stars ?? 0),
   updated: (a, b) => new Date(b.pushedAt ?? 0) - new Date(a.pushedAt ?? 0),
   name: (a, b) => byName.compare(a.name, b.name),

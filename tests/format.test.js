@@ -83,3 +83,13 @@ describe('formatNumber / monthLabel', () => {
     expect(monthLabel(undefined)).toBe('');
   });
 });
+
+describe('versionLabel', () => {
+  it('prefixes bare version numbers only', async () => {
+    const { versionLabel } = await import('../src/lib/format.js');
+    expect(versionLabel('3.2.1')).toBe('v3.2.1');
+    expect(versionLabel('v3.2.1')).toBe('v3.2.1');
+    expect(versionLabel('release-1')).toBe('release-1');
+    expect(versionLabel(undefined)).toBeNull();
+  });
+});
