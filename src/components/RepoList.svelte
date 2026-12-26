@@ -1,5 +1,5 @@
 <script>
-  import { downloadSeries, repoId, totalDownloads } from '../lib/data.js';
+  import { additionalDownloads, downloadSeries, repoId, totalDownloads } from '../lib/data.js';
   import { compactNumber, versionLabel } from '../lib/format.js';
   import { computeTrend } from '../lib/trend.js';
   import Freshness from './Freshness.svelte';
@@ -55,7 +55,18 @@
             <a href="{repo.url}/pulls" target="_blank" rel="noopener noreferrer">{repo.openPrs}</a>
           </td>
           <td class="list__num list__wide">{repo.stars}</td>
-          <td class="list__num list__strong">{compactNumber(totalDownloads(repo))}</td>
+          <td class="list__num list__strong">
+            {compactNumber(totalDownloads(repo))}
+            {#each additionalDownloads(repo) as extra (extra.label)}
+              <span
+                class="list__extra"
+                title="Überschneidet sich mit Packagist, daher nicht eingerechnet"
+              >
+                +{compactNumber(extra.value)}
+                {extra.label}
+              </span>
+            {/each}
+          </td>
           <td class="list__wide">
             <Sparkline labels={series.labels} values={series.values} variant="row" height={24} />
           </td>

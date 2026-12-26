@@ -9,6 +9,7 @@ import {
   isStale,
   loadData,
   downloadSources,
+  additionalDownloads,
   mergeSeries,
   downloadSeries,
   activeCount,
@@ -72,7 +73,7 @@ describe('filterRepos', () => {
 });
 
 describe('totalDownloads', () => {
-  it('sums downloads across all registries', () => {
+  it('sums downloads across registries, leaving out the overlapping TER counter', () => {
     const repo = {
       packagist: { total: 100 },
       npm: { total: 50 },
@@ -80,7 +81,7 @@ describe('totalDownloads', () => {
       ter: { downloads: 10 },
       homebrew: { total: 5 },
     };
-    expect(totalDownloads(repo)).toBe(190);
+    expect(totalDownloads(repo)).toBe(180);
   });
 
   it('treats missing registries as zero', () => {
@@ -137,7 +138,7 @@ describe('summarize', () => {
     ];
     expect(summarize(repos)).toEqual({
       repos: 3,
-      downloads: 170,
+      downloads: 120,
       monthly: 14,
       issues: 2,
       prs: 4,
@@ -211,8 +212,15 @@ describe('download sources and series', () => {
   };
 
   it('names every registry a repo is published to, with its time span', () => {
-    expect(downloadSources(repo)).toEqual(['Packagist', 'TER', 'npm (12 Mon.)']);
+    expect(downloadSources(repo)).toEqual(['Packagist', 'npm (12 Mon.)']);
     expect(downloadSources({})).toEqual([]);
+  });
+
+  it('keeps TER out of the total and reports it separately', () => {
+    // TER partly counts the Composer installs Packagist already reports.
+    expect(totalDownloads(repo)).toBe(120);
+    expect(additionalDownloads(repo)).toEqual([{ label: 'TER', value: 50 }]);
+    expect(additionalDownloads({ packagist: { total: 1 } })).toEqual([]);
   });
 
   it('adds month series up by label', () => {

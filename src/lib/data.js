@@ -27,17 +27,30 @@ export function filterRepos(repos = [], query = '') {
 }
 
 // Registries in display order. `series` marks the ones that report monthly figures.
+// `overlaps` marks a counter that partly contains another registry's downloads: TER
+// also counts Composer installs that Packagist already reports, so it is shown next
+// to the total, never added to it.
 const REGISTRIES = [
   { key: 'packagist', label: 'Packagist', total: 'total', series: true },
-  { key: 'ter', label: 'TER', total: 'downloads' },
+  { key: 'ter', label: 'TER', total: 'downloads', overlaps: true },
   { key: 'npm', label: 'npm', total: 'total', series: true },
   { key: 'pypi', label: 'PyPI', total: 'total', series: true },
   { key: 'homebrew', label: 'Homebrew', total: 'total' },
 ];
 
-/** Sum of downloads across all registries for a repo. (pure) */
+const COUNTED = REGISTRIES.filter((r) => !r.overlaps);
+
+/** Sum of a repo's downloads across the registries that do not overlap. (pure) */
 export function totalDownloads(repo) {
-  return REGISTRIES.reduce((sum, r) => sum + (repo[r.key]?.[r.total] ?? 0), 0);
+  return COUNTED.reduce((sum, r) => sum + (repo[r.key]?.[r.total] ?? 0), 0);
+}
+
+/** Counters shown beside the total because they overlap with it, e.g. TER. (pure) */
+export function additionalDownloads(repo) {
+  return REGISTRIES.filter((r) => r.overlaps && repo[r.key]).map((r) => ({
+    label: r.label,
+    value: repo[r.key][r.total] ?? 0,
+  }));
 }
 
 /** Sum of the current monthly downloads across registries for a repo. (pure) */
@@ -45,9 +58,9 @@ function monthlyDownloads(repo) {
   return REGISTRIES.reduce((sum, r) => sum + (repo[r.key]?.monthly ?? 0), 0);
 }
 
-/** Where a repo's downloads come from, e.g. ["Packagist", "TER"]. (pure) */
+/** Where a repo's counted downloads come from, e.g. ["Packagist", "npm (12 Mon.)"]. (pure) */
 export function downloadSources(repo) {
-  return REGISTRIES.filter((r) => repo[r.key]).map((r) =>
+  return COUNTED.filter((r) => repo[r.key]).map((r) =>
     repo[r.key].span ? `${r.label} (${repo[r.key].span})` : r.label,
   );
 }

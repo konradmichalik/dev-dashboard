@@ -2,7 +2,12 @@
   import IconCircleDot from '@tabler/icons-svelte/icons/circle-dot';
   import IconGitPullRequest from '@tabler/icons-svelte/icons/git-pull-request';
   import IconStar from '@tabler/icons-svelte/icons/star';
-  import { downloadSeries, downloadSources, totalDownloads } from '../lib/data.js';
+  import {
+    additionalDownloads,
+    downloadSeries,
+    downloadSources,
+    totalDownloads,
+  } from '../lib/data.js';
   import { compactNumber, relativeTime, versionLabel } from '../lib/format.js';
   import { computeTrend } from '../lib/trend.js';
   import Freshness from './Freshness.svelte';
@@ -25,6 +30,7 @@
     { path: 'stargazers', label: 'Stars', value: repo.stars, Icon: IconStar },
   ]);
   const sources = $derived(downloadSources(repo));
+  const extras = $derived(additionalDownloads(repo));
   const series = $derived(downloadSeries(repo));
   // Trend over complete months only — the running month would always look like a dip.
   const trend = $derived(computeTrend(series.values.slice(0, -1)));
@@ -78,6 +84,11 @@
           <span>{sources.join(' · ')}</span>
           <TrendBadge {trend} />
         </p>
+        {#each extras as extra (extra.label)}
+          <p class="card__extra" title="Überschneidet sich mit Packagist, daher nicht eingerechnet">
+            zusätzlich {compactNumber(extra.value)} über {extra.label}
+          </p>
+        {/each}
       </div>
       {#if series.values.length}
         <div class="card__chart"><Sparkline labels={series.labels} values={series.values} /></div>
